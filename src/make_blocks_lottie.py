@@ -1,5 +1,5 @@
-# Stitchable building blocks for the recommendation sequences, written to lottie/blocks/. All use the same canvas (261 x 1500, logo centred at
-# 130.5, 750) and the same logo, so they can be placed one after another:
+# Stitchable building blocks for the recommendation sequences, written to lottie/blocks/. All use the same canvas (261 x 248, logo centred at
+# 130.5, 124) and the same logo, so they can be placed one after another:
 #   shutter-cycle.json  1.5s   the 1.0s shutter, then a 0.5s rest on the full white logo with a little ripple (each beam dips a touch, clockwise from the top). Starts and ends on the full logo: just set it to loop
 #   gray.json           2.0s   one gray cycle: white -> dark gray -> white (1.0s down, 1.0s up). Starts and ends on the full white logo: just set it to loop.
 #   check-outro.json    0.95s  a white full logo fades in (0.15s) over whatever is on screen, then it nudges, drops and the check rises and settles.
@@ -52,8 +52,53 @@ def colour(lot,keys):
     go(lot)
 W,L,D=R.WHITE,R.LIGHT,R.DARK
 from emit import emit
+CANVAS_H=248   # engineering canvas: 261 x 248, logo centred at (130.5, 124). Only the root layer's position moves; nothing inside the precomp is moved or scaled.
+def num(v): v=round(v,3); return int(v) if v==int(v) else v   # 124 not 124.0: keeps the file from growing
+def crop(lot,H=CANVAS_H):
+    """Shrink the composition from 261 x 1500 to 261 x H, keeping the logo's centre in the middle of the canvas (same framing, same motion)."""
+    dy=lot["h"]/2-H/2; lot["h"]=H   # root layer shifts up by dy (626)
+    for l in lot["layers"]:
+        p=l["ks"]["p"]
+        if p.get("a"):
+            for kf in p["k"]:
+                assert "to" not in kf and "ti" not in kf, "spatial tangents would need shifting too"
+                kf["s"][1]=num(kf["s"][1]-dy)
+        else: p["k"][1]=num(p["k"][1]-dy)
+def bez(x1,y1,x2,y2):
+    """CSS-style cubic-bezier easing: returns (progress(u), time(u)) for u in 0..1 so we can find the time at which a given progress is reached."""
+    f=lambda a,b,u:3*(1-u)**2*u*a+3*(1-u)*u*u*b+u**3
+    return (lambda u:f(y1,y2,u)),(lambda u:f(x1,x2,u))
+def time_at(kf,nxt,pos,axis=1):
+    """Time (frames) at which the position keyframe kf -> nxt reaches value `pos` on the given axis, following that segment's easing."""
+    a,b=kf["s"][axis],nxt["s"][axis]; prog,tm=bez(kf["o"]["x"][0],kf["o"]["y"][0],kf["i"]["x"][0],kf["i"]["y"][0]); want=(pos-a)/(b-a)
+    lo,hi=0.0,1.0
+    for _ in range(60):
+        m=(lo+hi)/2
+        if prog(m)<want: lo=m
+        else: hi=m
+    return round(kf["t"]+tm((lo+hi)/2)*(nxt["t"]-kf["t"]),3)
+# check-outro has to stay inside the 261 x 248 canvas, which leaves only ~23 units above and below the 201-unit logo:
+NUDGE_Y=101        # the little lift before the drop: was 98 (26 up), now 23 up so the top of the logo stays on the canvas (centre 124 - 100.5 half height = 23.5 spare)
+DROP_GONE_Y=145    # the logo is fully faded out by the time its centre gets here (its bottom edge is then 245.5, still inside 248)
+RISE_SHOWN_Y=190   # the check stays invisible until its centre is up here (its bottom edge, centre + 55, is then 245), then fades in as it rises
+def fit_check_outro(lot):
+    """Keep check-outro's position keyframes (timing and easing as designed) but make the drop and the check's rise happen in the dark: the logo's opacity reaches 0 before it can cross the bottom edge, and the check only starts to fade in once it is wholly inside."""
+    r=lot["layers"][0]; pk=r["ks"]["p"]["k"]; ok=r["ks"]["o"]["k"]
+    for kf in pk:
+        if kf["t"]>19 and kf["t"]<20: kf["s"][1]=NUDGE_Y         # top of the nudge
+    P={round(k["t"],3):k for k in pk}; O={round(k["t"],3):k for k in ok}
+    ta=time_at(P[19.588],P[26.647],DROP_GONE_Y)                 # drop: when the logo's centre reaches DROP_GONE_Y
+    tb=time_at(P[27.353],P[37.235],RISE_SHOWN_Y)                # rise: when the check's centre reaches RISE_SHOWN_Y
+    o_in=copy.deepcopy(O[19.588]); O[19.588].update({"o":{"x":[0.33],"y":[0]},"i":{"x":[0.67],"y":[1]}})   # 100 -> 0 as an ease in-out so it lands softly on 0
+    gone={"t":ta,"s":[0],"o":{"x":[0.33],"y":[0]},"i":{"x":[0.67],"y":[1]}}
+    shown={"t":tb,"s":[0],"o":O[27.353]["o"],"i":O[27.353]["i"]}                                            # the original fade-in easing, now starting later
+    ok.insert(ok.index(O[19.588])+1,gone); ok.insert(ok.index(O[27.353])+1,shown)
+    O[27.353].update({"o":{"x":[0.33],"y":[0]},"i":{"x":[0.67],"y":[1]}})                                   # 0 -> 0, easing is irrelevant
+    assert ok[-1]["t"]==57.0 and [k["t"] for k in ok]==sorted(k["t"] for k in ok)
 def finish(lot,name,secs):
     lot["op"]=round(secs*fps,3); lot["nm"]=name
+    crop(lot)
+    if name=="check-outro": fit_check_outro(lot)
     for l in lot["layers"]: l["op"]=lot["op"]
     for a in lot.get("assets",[]):
         for l in a.get("layers",[]): l["op"]=lot["op"]

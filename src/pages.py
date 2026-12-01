@@ -35,7 +35,7 @@ const setBar=s=>document.querySelector('.bar i').style.width=(Math.min(1,s/BAR_F
 def preview(name):
     """A bare looping page for one building block, big logo, no bar (shown small beside the file in the Recommendation section)."""
     return f'''<!doctype html><html><head><meta charset="utf-8"><title>{name}</title>
-<style>html,body{{margin:0;height:100%;background:#0b0b0c;overflow:hidden}}#a{{position:absolute;inset:0}}#a svg{{position:absolute;left:50%;top:50%;translate:-50% -50%;height:412%!important;width:auto!important;overflow:visible!important}}</style></head>
+<style>html,body{{margin:0;height:100%;background:#0b0b0c;overflow:hidden}}#a{{position:absolute;inset:0}}#a svg{{position:absolute;left:50%;top:50%;translate:-50% -50%;height:68.1%!important;width:auto!important;overflow:visible!important}}</style></head>
 <body><div id="a"></div><script src="lottie_light.min.js"></script><script src="blk-{name}.gz.js"></script>
 <script>
 {LOAD.replace('@@',"a.addEventListener('DOMLoaded',()=>{if(FIX!==null)return;a.pause();const N=a.totalFrames,fps=a.frameRate||60,t0=performance.now();(function tick(){a.goToAndStop(((performance.now()-t0)/1000*fps)%N,true);requestAnimationFrame(tick)})()});")}   // drive the frame from the clock ourselves: the preview repeats forever whatever the player's own loop does
