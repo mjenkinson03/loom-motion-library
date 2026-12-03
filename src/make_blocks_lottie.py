@@ -1,6 +1,7 @@
 # Stitchable building blocks for the recommendation sequences, written to lottie/blocks/. All use the same canvas (261 x 248, logo centred at
 # 130.5, 124) and the same logo, so they can be placed one after another:
 #   shutter-cycle.json  1.5s   the 1.0s shutter, then a 0.5s rest on the full white logo with a little ripple (each beam dips a touch, clockwise from the top). Starts and ends on the full logo: just set it to loop
+#   still.json          1.0s   the full white logo, no animation at all: the hold between shutter cycles (use it for as long as you need, or leave it out to end the cycle sooner)
 #   gray.json           2.0s   one gray cycle: white -> dark gray -> white (1.0s down, 1.0s up). Starts and ends on the full white logo: just set it to loop.
 #   check-outro.json    0.95s  a white full logo fades in (0.15s) over whatever is on screen, then it nudges, drops and the check rises and settles.
 #                              Layer it over the loader at the moment loading ends and remove the loader: it works from any point.
@@ -110,6 +111,7 @@ def shutter_cycle(): return shutterkit.build([0.5],name="shutter-cycle")
 finish(shutter_cycle(),"shutter-cycle",1.5)
 # still logo for the gray block
 still=copy.deepcopy(cut); window(still,0,0.0); freeze(still)
+finish(copy.deepcopy(still),"still",1.0)         # the full white logo held perfectly still (no keyframes at all): the hold to put between shutter cycles; trim or loop it to any length
 b=copy.deepcopy(still); colour(b,[(0,W),(1.0,D),(2.0,W)])
 finish(b,"gray",2.0)
 # check outro with a 0.15s lead-in: a white full logo fades in over whatever is under it (the loader can be stopped at any moment), then the outro plays

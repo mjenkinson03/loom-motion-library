@@ -62,7 +62,7 @@ import shutterkit
 def compose(lot,secs,pauses,fill_keys=None):
     """The loading phase (0 .. secs) is the simple-structure shutter from shutterkit (loops reliably and shows the rest ripple); the master-based layer
     (bounce outro, which needs the per-beam rotation) only appears from `secs` on, where it starts on the same full logo."""
-    S=shutterkit.build(pauses,total=secs,ripple=True,fill_keys=fill_keys,aid="s_hole_logo")
+    S=shutterkit.build(pauses,total=secs,ripple=False,fill_keys=fill_keys,aid="s_hole_logo")
     s_layer=S["layers"][0]; s_layer["ind"]=2; s_layer["op"]=round(secs*base["fr"])
     lot["assets"]=lot.get("assets",[])+S["assets"]
     lot["layers"][0]["ip"]=round(secs*base["fr"])
@@ -80,7 +80,7 @@ def repeat_shutter(o,n,L,pause,D,fps):
                 out=[]
                 for c in range(n):
                     for x in pre: y=copy.deepcopy(x); y["t"]=round(x["t"]+c*C*fps,3); out.append(y)
-                    if pause>0:                                    # hold the resting state through the pause
+                    if pause>0 and (c*C+L)<D-1e-6:                 # hold the resting state through the pause (not when that lands on the outro's start: the keys would collide)
                         y=copy.deepcopy(pre[0]); y["t"]=round((c*C+L)*fps,3); out.append(y)
                 for x in post: y=copy.deepcopy(x); y["t"]=round(x["t"]+shift*fps,3); out.append(y)
                 o[k]=out
@@ -88,13 +88,19 @@ def repeat_shutter(o,n,L,pause,D,fps):
             else: repeat_shutter(v,n,L,pause,D,fps)
     elif isinstance(o,list):
         for x in o: repeat_shutter(x,n,L,pause,D,fps)
-# Loading is filled with the shutter: it keeps cycling (1.0s shutter + 0.5s pause per cycle) until the bar is full, then the 1.0s outro runs. 6s = 4 cycles, 3s = 2, 1s = 1.
+# Loading is filled with the shutter: it keeps cycling (1.0s shutter + 1.0s still hold per cycle, see HOLD) until the bar is full, then the 1.0s outro runs. 6s = 3 cycles, 3s = a cycle and a shutter, 1s = 1 shutter.
 cut=copy.deepcopy(base); cut_start(cut,SHUTTER_START,base["fr"])
+HOLD=1.0                                                  # the still logo (blocks/still.json) held between shutter cycles: 1.0s, shortened or left out where the loading time runs out
+def hold_pauses(secs):
+    """Shutter (1.0s), hold, shutter, hold ... until `secs` is filled: [1.0, 1.0, 0.0] means shutter+hold, shutter+hold, shutter (the last one ends the loading)."""
+    out=[]; t=0.0
+    while t+SHUTTER_LEN<=secs+1e-6:
+        rest=min(HOLD,secs-t-SHUTTER_LEN); out.append(round(max(rest,0.0),3)); t+=SHUTTER_LEN+out[-1]
+    return out
 for secs in (6,3,1):
-    pause=0.5 if secs>1 else 0.0                          # half a second between shutter cycles (the 1s card is a single shutter, no pause)
-    n=round(secs/(SHUTTER_LEN+pause))
+    pauses=hold_pauses(secs); n=len(pauses); pause=HOLD
     lot=copy.deepcopy(cut); repeat_shutter(lot,n,SHUTTER_LEN,pause,secs,base["fr"])
-    compose(lot,secs,[pause]*n if secs>1 else [0.0])
+    compose(lot,secs,pauses)
     lot["nm"]=f"Recommendation {secs}s loading"
     real.emit(f"rec-{secs}",lot,f"recommendation-{secs}s")
 
@@ -120,7 +126,7 @@ def recolour(o,fps):
         for v in o.values(): recolour(v,fps)
     elif isinstance(o,list):
         for x in o: recolour(x,fps)
-lot=copy.deepcopy(cut); repeat_shutter(lot,5,SHUTTER_LEN,0.5,15,base["fr"])     # 5 shutter cycles = 7.5s, then it holds still
+lot=copy.deepcopy(cut); repeat_shutter(lot,4,SHUTTER_LEN,HOLD,15,base["fr"])     # 4 shutters with a 1s still hold between = 7s, then the gray dips take over
 recolour(lot,base["fr"]); lot["nm"]="Recommendation 15s (error)"
-compose(lot,15,[0.5,0.5,0.5,0.5,0.0],fill_keys=colour_keys(base["fr"])["k"])
+compose(lot,15,[HOLD,HOLD,HOLD,0.0],fill_keys=colour_keys(base["fr"])["k"])
 real.emit("rec-15",lot,"recommendation-15s")

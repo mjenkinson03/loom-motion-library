@@ -72,7 +72,7 @@ PAGES={
 
 for secs in (6,3,1,15):   # recommendation row: same page as the bounce outro; the blue bar takes exactly `secs` seconds to fill (BAR_FULL)
     PAGES[f"rec-{secs}"]=outro(f"rec-{secs}",f"Recommendation {secs}s",secs).replace("</style>","#a{display:block}#a svg{position:absolute;left:50%;top:50%;translate:-50% -50%;height:218%!important;width:auto!important}</style>")
-for blk in ("shutter-cycle","gray","check-outro"): PAGES[f"blk-{blk}"]=preview(blk)
+for blk in ("shutter-cycle","still","gray","check-outro"): PAGES[f"blk-{blk}"]=preview(blk)
 if __name__=="__main__":
     for k,v in PAGES.items(): open(f"items/{k}.html","w").write(v)
     print("wrote",len(PAGES),"pages")
