@@ -13,7 +13,8 @@ def inline(p):
     return re.sub(r'<script src="([^"]+)"></script>',sub,t)
 srcs=re.findall(r"src:'(items/[^']+)'",h)
 inl={s:inline(s) for s in srcs}
-blob="var INLINE="+json.dumps(inl).replace("</","<\\/")+";\nvar __PLAYER="+json.dumps(PLAYERS).replace("</","<\\/")+";\n"
+BG="data:image/jpeg;base64,"+base64.b64encode(open("items/midvideo-bg.jpg","rb").read()).decode()
+blob="var INLINE="+json.dumps(inl).replace("</","<\\/")+";\nvar __BG="+json.dumps(BG)+";\nvar __PLAYER="+json.dumps(PLAYERS).replace("</","<\\/")+";\n"
 h=h.replace("var VW=1280",blob+"var VW=1280",1)
 fav="data:image/svg+xml;base64,"+base64.b64encode(open("favicon-black.svg","rb").read()).decode()
 h=h.replace("<title>Motion Library</title>",'<title>Motion Library</title>\n<link rel="icon" type="image/svg+xml" href="'+fav+'">',1)

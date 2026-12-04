@@ -3,6 +3,13 @@
 # hole = [(seconds, radius), ...]: the radius of the circle over time (linear between keys; use radius 0 where the beams must reach the middle).
 import copy
 R_HOLE=41.8                 # just outside the beams' inner corners (sqrt(40^2+12^2)), so every inner end is trimmed to the same arc
+# Logo proportions measured from the Figma logo (Async Video file, node 4804:164448, a 19 x 16 icon): the beams reach 7.08 from the centre and the round hole in the middle has a
+# radius of 2.151, so the hole is 0.304 of the outer radius. The beams run right through the middle and merge into a solid ring round the hole; only the hole is cut out.
+# At our outer radius of 100 that makes the hole 30.4 (the older, tighter hole above, 41.8, left the ring only ~4.6 wide; here it is ~12.6, where the Figma logo has it).
+# Used by shutterkit.py and make_outro_bounce_lottie.py (so the Recommendation cards, the stitchable blocks and the mid-video loader); the other generators keep R_HOLE.
+R_HOLE_FIGMA=30.4
+R_IN=0                      # the beams start at the centre (merged core), not at r=40 as before
+R_CLOSED=27.5               # the outer radius at which the beams are closed: wholly inside the hole (their corners, at sqrt(27.5^2+12^2)=30.0, are still inside 30.4), so nothing shows
 def wrap(lot,hole,fps=60,aid="hole_logo"):
     d=lot; layer=d["layers"][0]; W,H=d["w"],d["h"]
     cx,cy=layer["ks"]["p"]["k"][:2] if not layer["ks"]["p"]["a"] else (None,None)

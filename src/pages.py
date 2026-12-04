@@ -32,11 +32,17 @@ const BAR_FULL={bar_full};
 const setBar=s=>document.querySelector('.bar i').style.width=(Math.min(1,s/BAR_FULL)*100)+'%';
 {LOAD.replace('@@',"a.addEventListener('enterFrame',e=>setBar(e.currentTime/60));")}
 </script></body></html>'''
-def preview(name):
+# a busy background behind the mid-video previews: a screenshot of this page's own spec text, shared by every preview that uses it (index.html carries it once as parent.__BG;
+# opened on its own, an item page falls back to midvideo-bg.jpg next to it)
+BGIMG="<script>(function(){var u=(window.parent&&parent.__BG)||'midvideo-bg.jpg',b='#FAFAFA url('+u+') center / auto no-repeat';document.documentElement.style.background=b;document.body.style.background='transparent'})()</script>"
+# the dark twin: the same screenshot inverted (white text on near-black, #FAFAFA becomes #050505), on a layer behind the logo
+BGDARK="<script>(function(){var u=(window.parent&&parent.__BG)||'midvideo-bg.jpg',d=document.createElement('div');d.style.cssText='position:absolute;inset:0;filter:invert(1);background:#FAFAFA url('+u+') center / auto no-repeat';document.body.style.background='transparent';document.body.insertBefore(d,document.body.firstChild)})()</script>"
+def preview(name,bg="#0b0b0c",player="lottie_light.min.js",height="68.1%",gz=None,bgimg=False,dark=False):
     """A bare looping page for one building block, big logo, no bar (shown small beside the file in the Recommendation section)."""
+    gz=gz or f"blk-{name}.gz.js"
     return f'''<!doctype html><html><head><meta charset="utf-8"><title>{name}</title>
-<style>html,body{{margin:0;height:100%;background:#0b0b0c;overflow:hidden}}#a{{position:absolute;inset:0}}#a svg{{position:absolute;left:50%;top:50%;translate:-50% -50%;height:68.1%!important;width:auto!important;overflow:visible!important}}</style></head>
-<body><div id="a"></div><script src="lottie_light.min.js"></script><script src="blk-{name}.gz.js"></script>
+<style>html,body{{margin:0;height:100%;background:{bg};overflow:hidden}}#a{{position:absolute;inset:0}}#a svg{{position:absolute;left:50%;top:50%;translate:-50% -50%;height:{height}!important;width:auto!important;overflow:visible!important}}</style></head>
+<body>{BGDARK if dark else BGIMG if bgimg else ""}<div id="a"></div><script src="{player}"></script><script src="{gz}"></script>
 <script>
 {LOAD.replace('@@',"a.addEventListener('DOMLoaded',()=>{if(FIX!==null)return;a.pause();const N=a.totalFrames,fps=a.frameRate||60,t0=performance.now();(function tick(){a.goToAndStop(((performance.now()-t0)/1000*fps)%N,true);requestAnimationFrame(tick)})()});")}   // drive the frame from the clock ourselves: the preview repeats forever whatever the player's own loop does
 </script></body></html>'''
@@ -73,6 +79,10 @@ PAGES={
 for secs in (6,3,1,15):   # recommendation row: same page as the bounce outro; the blue bar takes exactly `secs` seconds to fill (BAR_FULL)
     PAGES[f"rec-{secs}"]=outro(f"rec-{secs}",f"Recommendation {secs}s",secs).replace("</style>","#a{display:block}#a svg{position:absolute;left:50%;top:50%;translate:-50% -50%;height:218%!important;width:auto!important}</style>")
 for blk in ("shutter-cycle","still","gray","check-outro"): PAGES[f"blk-{blk}"]=preview(blk)
+BG="#FAFAFA"        # the mid-video previews sit on a screenshot of busy text (bgimg=True), so the logo and its shadow can be judged on a busy background
+for nm in ("midvideo-shutter-cycle","midvideo-still"): PAGES[nm]=preview(nm,BG,"lottie.min.js","82.4%",nm+".gz.js",True)   # full player: the Drop Shadow effect; 82.4% of 300 = the same logo size as the block previews
+PAGES["midvideo-dark"]=preview("midvideo-dark",BG,"lottie.min.js","36.1%","midvideo.gz.js",True,True)   # the same card on a dark screen
+PAGES["midvideo"]=preview("midvideo",BG,"lottie.min.js","36.1%","midvideo.gz.js",True)   # the Recommendation card; measured: 58px logo in a 240px card, the same as cards A-D
 if __name__=="__main__":
     for k,v in PAGES.items(): open(f"items/{k}.html","w").write(v)
     print("wrote",len(PAGES),"pages")

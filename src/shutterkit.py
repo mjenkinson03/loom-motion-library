@@ -2,11 +2,11 @@
 # 12 beams share one set of size/position keys and each has a fixed rotation (the same structure as the Shutter card), which lottie-web loops and
 # renders reliably. A cycle is the 1.0s shutter followed by an optional rest on the full logo; during a rest a ripple (each beam dips a touch,
 # clockwise from the top) can run. fill_keys (optional) animates the beams' colour over the whole timeline (used for the gray dips on the 15s card).
-from holefix import wrap,R_HOLE
+from holefix import wrap,R_HOLE_FIGMA as R_HOLE,R_IN,R_CLOSED
 FPS=60
 BEZ={"hold":((0.33,0),(0.67,1)),"gentle":((0.33,0),(0.67,1)),"snapin":((0.75,0),(1,1)),"snapout":((0.1,0.9),(0.3,1)),"settle":((0.4,0),(0.6,1)),"io":((0.45,0),(0.55,1))}
 RIP_DIP,RIP_STAG,RIP_DOWN,RIP_UP=75,0.02,0.07,0.12
-SH=[(0,100,100,"gentle"),(0.182,104,103,"snapin"),(0.345,40,96,"hold"),(0.418,40,96,"snapout"),(0.727,108,102,"settle"),(1.0,100,100,"hold")]   # (t, outer radius, scale, easing)
+SH=[(0,100,100,"gentle"),(0.182,104,103,"snapin"),(0.345,R_CLOSED,96,"hold"),(0.418,R_CLOSED,96,"snapout"),(0.727,108,102,"settle"),(1.0,100,100,"hold")]   # (t, outer radius, scale, easing)
 S=lambda v:{"a":0,"k":v}
 def kf(vals,fps=FPS):
     k=[]
@@ -30,7 +30,7 @@ def build(pauses,total=None,ripple=True,fill_keys=None,aid="hole_logo",w=261,h=1
         if dd and abs(dd[-1][0]-k[0])<1e-6: dd[-1]=k
         else: dd.append(k)
     keys=dd
-    size=kf([(t,[24,r-40],e) for t,r,s,e in keys]); pos=kf([(t,[0,-(40+r)/2],e) for t,r,s,e in keys]); scl=kf([(t,[s,s,100],e) for t,r,s,e in keys])
+    size=kf([(t,[24,r-R_IN],e) for t,r,s,e in keys]); pos=kf([(t,[0,-(R_IN+r)/2],e) for t,r,s,e in keys]); scl=kf([(t,[s,s,100],e) for t,r,s,e in keys])
     legs=[]
     for i in range(12):
         if ripple and rests:

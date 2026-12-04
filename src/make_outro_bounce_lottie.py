@@ -4,7 +4,7 @@
 # (v2: the logo now drops right off the bottom of the screen first; while it is out of sight it becomes the check, which bounces back up into place.)
 import math
 from emit import emit
-from holefix import wrap,R_HOLE
+from holefix import wrap,R_HOLE_FIGMA as R_HOLE,R_IN,R_CLOSED
 FPS=60; LOOP=5.15
 CX,CY=130.5,750        # tall comp (1500) so the logo can fall completely out of sight before the check rises
 BEZ={"hold":((0.33,0),(0.67,1)),"gentle":((0.33,0),(0.67,1)),"snapin":((0.75,0),(1,1)),"snapout":((0.1,0.9),(0.3,1)),"settle":((0.4,0),(0.6,1)),
@@ -23,7 +23,7 @@ S=lambda v:{"a":0,"k":v}
 T_LIFT0,T_LIFT1,T_GONE,T_RISE,T_APEX,T_LAND,T_UP2,T_DONE=2.4,2.7,2.9,2.92,3.2,3.38,3.48,3.58
 T_OUT,T_FADE,T_OPEN,T_SET,T_REST=3.75,4.1,4.25,4.7,4.95
 OFF=140            # the floor: the logo's bottom lands just above the blue loading bar (fading to 0% on the way down, back to 100% on the way up)
-def beam(r): return [24,r-40],[0,-(40+r)/2]
+def beam(r): return [24,r-R_IN],[0,-(R_IN+r)/2]      # r = outer radius; the beam runs from R_IN (the centre) out to r
 def arm(p0,p1):
     L=math.dist(p0,p1); c=((p0[0]+p1[0])/2,(p0[1]+p1[1])/2); u=((p1[0]-p0[0])/L,(p1[1]-p0[1])/L)
     return L,c,math.degrees(math.atan2(u[0],-u[1]))
@@ -32,7 +32,7 @@ def local(c,th):
 V=(-16,38); U2=(70,-76); n=math.hypot(*U2)
 ARMS={7:arm((-52,2),V),5:arm((V[0]-12*U2[0]/n,V[1]-12*U2[1]/n),(54,-38))}   # beams 7 / 5 = lower left / lower right of centre
 # shutter, played through: (time, outer radius, easing)
-SHUT=[(0,100,"hold"),(1.3,100,"gentle"),(1.5,104,"snapin"),(1.68,40,"hold"),(1.76,40,"snapout"),(2.1,108,"settle"),(2.4,100,"hold")]
+SHUT=[(0,100,"hold"),(1.3,100,"gentle"),(1.5,104,"snapin"),(1.68,R_CLOSED,"hold"),(1.76,R_CLOSED,"snapout"),(2.1,108,"settle"),(2.4,100,"hold")]
 def beam_keys(i):
     base=i*30; size=[];pos=[];rot=[]
     def add(t,sz,ps,r,e): size.append((t,sz,e)); pos.append((t,ps,e)); rot.append((t,[r],e))
@@ -42,8 +42,8 @@ def beam_keys(i):
         L,c,th=ARMS[i]; th=min((th+180*k for k in range(-3,4)),key=lambda x:abs(x-base))
         add(T_GONE+0.02,[24,L],local(c,th),th,"H"); add(T_FADE,[24,L],local(c,th),th,"H")
     else:
-        sz,ps=beam(40); add(T_GONE+0.02,sz,ps,base,"H"); add(T_FADE,sz,ps,base,"H")
-    sz,ps=beam(40); add(T_OPEN,sz,ps,base,"snapout")
+        sz,ps=beam(0); add(T_GONE+0.02,sz,ps,base,"H"); add(T_FADE,sz,ps,base,"H")     # no hole in this stretch, so these ten beams must be truly gone (length 0)
+    sz,ps=beam(R_CLOSED); add(T_OPEN,sz,ps,base,"snapout")     # the hole is back by now, so closed = inside the hole
     for t,r,e in [(T_SET,108,"settle"),(T_REST,100,"hold"),(LOOP,100,"hold")]:
         sz,ps=beam(r); add(t,sz,ps,base,e)
     return kf(size),kf(pos),kf(rot)
