@@ -15,12 +15,12 @@ import copy,json,gzip,base64,os
 import shutterkit
 from emit import emit
 ADS_OVERLAY=[(8,12,0x5C),(0,1,0x80)]            # (y offset, blur radius, alpha 0-255) of the DARK-mode elevation.shadow.overlay (36% and 50%; the light-mode one is 0x26 = 15% and 0x4F = 31%)
-ADS_NAVY=[0x03/255,0x04/255,0x04/255,1]         # #030404, the colour of the dark-mode shadows (the light-mode ones are #091E42)
+ADS_NAVY=[0xB3/255,0xB9/255,0xC4/255,1]         # #8590A2 (ADS Neutral 500): a light medium gray shadow, in place of the near-black #030404 of the dark-mode token (try-out)
 W,H,CX,CY=261,300,130.5,150
 from holefix import R_HOLE_FIGMA as R_HOLE      # 30.4: the round hole, as in the Figma logo
 BORDER=[0x09/255,0x1E/255,0x42/255]; BORDER_ALPHA=0x24/255          # ADS color.border = #091E4224
-RIM=[round(1-BORDER_ALPHA+c*BORDER_ALPHA,4) for c in BORDER]+[1]    # that border over the white logo, as one opaque colour (= #DCDFE4, ADS Neutral 300): how a CSS 1px inside border looks on a white shape
-LOGO_GRAY=[1,1,1,1]       # the logo is white (it was tried in dark gray #44546F and in the lightest gray #F7F8F9)
+RIM=[round((1-BORDER_ALPHA)*g+c*BORDER_ALPHA,4) for g,c in zip([0xB3/255,0xB9/255,0xC4/255],BORDER)]+[1]   # color.border over the logo colour
+LOGO_GRAY=[0xB3/255,0xB9/255,0xC4/255,1]   # #B3B9C4 = ADS Neutral 400, opaque
 def drop_shadow(ix,dist,blur,alpha):
     f=lambda n,ix_,k,ty=0:{"ty":ty,"nm":n,"mn":"ADBE Drop Shadow-000%d"%ix_,"ix":ix_,"v":{"a":0,"k":k}}
     # "fs" = the effect's filter region (lottie-web reads it). lottie-web's SVG renderer defaults to exactly the layer's own bounding box, which cuts the shadow off at the
@@ -74,7 +74,7 @@ def finish(lot,name,secs=None):
         for l in lot["layers"]: l["op"]=lot["op"]
         for a in lot["assets"]:
             for l in a["layers"]: l["op"]=lot["op"]
-    lot["nm"]=name; recolour(lot,LOGO_GRAY); add_inner_border(lot); lot["layers"][0]["ef"]=[drop_shadow(i+1,d,b,a) for i,(d,b,a) in enumerate(ADS_OVERLAY)]
+    lot["nm"]=name; recolour(lot,LOGO_GRAY); add_inner_border(lot)  # shadow removed for now
     return lot
 mk=lambda pauses,name:shutterkit.build(pauses,name=name,w=W,h=H,cx=CX,cy=CY)
 emit("midvideo-shutter-cycle",finish(mk([0.5],"mid-video-shutter-cycle"),"mid-video-shutter-cycle"),"mid-video-shutter-cycle")     # the 1.0s shutter + 0.5s rest with the ripple
